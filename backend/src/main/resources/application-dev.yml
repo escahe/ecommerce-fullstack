@@ -8,3 +8,10 @@ spring:
   flyway:
     # Schema migrations plus the demo catalog and demo users (never loaded in prod).
     locations: classpath:db/migration,classpath:db/demo
+app:
+  security:
+    jwt:
+      # Development-only key. Every other environment sets its own JWT_SECRET.
+      secret: ${JWT_SECRET:8s+oezytDA3zCZIA1qNXSKMShsgoid7BvMfMyi9oDarA5VSJP9smbUegAUcaJidbM1DQxqxOTypvk7iVSC8n7g==}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

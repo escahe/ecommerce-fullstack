@@ -21,6 +21,12 @@ class UserTest {
 	}
 
 	@Test
+	void eachUserGetsItsOwnRandomPublicId() {
+		assertThat(new Customer("a@example.com", "hash", "A").getPublicId()).isNotNull()
+			.isNotEqualTo(new Customer("a@example.com", "hash", "A").getPublicId());
+	}
+
+	@Test
 	void transientEntitiesAreOnlyEqualToThemselves() {
 		Customer first = new Customer("c@example.com", "hash", "C");
 		Customer second = new Customer("c@example.com", "hash", "C");

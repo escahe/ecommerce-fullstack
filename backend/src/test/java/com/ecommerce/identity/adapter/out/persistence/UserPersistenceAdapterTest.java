@@ -3,6 +3,8 @@ package com.ecommerce.identity.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.UUID;
+
 import com.ecommerce.PersistenceTest;
 import com.ecommerce.identity.application.port.out.UserRepository;
 import com.ecommerce.identity.domain.Admin;
@@ -52,11 +54,33 @@ class UserPersistenceAdapterTest {
 		entityManager.clear();
 
 		User customer = users.findByEmail("jane@example.com").orElseThrow();
-		User admin = users.findById(users.findByEmail("root@example.com").orElseThrow().getId()).orElseThrow();
+		User admin = users.findByPublicId(users.findByEmail("root@example.com").orElseThrow().getPublicId())
+			.orElseThrow();
 
 		assertThat(customer).isInstanceOf(Customer.class);
 		assertThat(((Customer) customer).getShippingAddress()).isEqualTo("1 Main St");
 		assertThat(admin).isInstanceOf(Admin.class);
+	}
+
+	@Test
+	void everyUserGetsARandomPublicIdApartFromTheInternalKey() {
+		Customer first = users.save(new Customer("first@example.com", "hash", "First"));
+		Customer second = users.save(new Customer("second@example.com", "hash", "Second"));
+		entityManager.flush();
+
+		assertThat(first.getPublicId()).isNotNull().isNotEqualTo(second.getPublicId());
+		assertThat(jdbc.queryForObject("select public_id from users where id = ?", UUID.class, first.getId()))
+			.isEqualTo(first.getPublicId());
+		assertThat(users.findByPublicId(UUID.randomUUID())).isEmpty();
+	}
+
+	@Test
+	void rowsInsertedWithPlainSqlAlsoGetAPublicId() {
+		jdbc.update(insertUser("CUSTOMER", "sql@example.com", null));
+
+		assertThat(jdbc.queryForObject("select public_id from users where email = ?", UUID.class,
+				"sql@example.com"))
+			.isNotNull();
 	}
 
 	@Test

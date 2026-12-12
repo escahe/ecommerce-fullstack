@@ -40,6 +40,7 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 import com.ecommerce.shared.domain.BusinessRuleException;
 import com.ecommerce.shared.domain.ConflictException;
+import com.ecommerce.shared.domain.InvalidCredentialsException;
 import com.ecommerce.shared.domain.ResourceNotFoundException;
 
 /**
@@ -168,6 +169,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(AuthenticationException.class)
 	ResponseEntity<ProblemDetail> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
+		// The exception type says why (missing, expired or invalid token); the token itself is never logged.
+		log.info("Security event: authentication failed on {} {} ({})", request.getMethod(),
+				request.getRequestURI(), ex.getClass().getSimpleName());
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,
 				"Authentication is required to access this resource.");
 		enrich(problem, request);
@@ -176,10 +180,30 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			.body(problem);
 	}
 
+	@ExceptionHandler(InvalidCredentialsException.class)
+	ResponseEntity<ProblemDetail> handleInvalidCredentials(InvalidCredentialsException ex,
+			HttpServletRequest request) {
+		return respond(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage()), request);
+	}
+
 	@ExceptionHandler(AccessDeniedException.class)
 	ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+		log.warn("Security event: access denied on {} {} for user {}", request.getMethod(), request.getRequestURI(),
+				request.getUserPrincipal() != null ? request.getUserPrincipal().getName() : "anonymous");
 		return respond(ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
 				"You do not have permission to perform this action."), request);
+	}
+
+	// ---- Rate limit (429) -----------------------------------------------------------
+
+	@ExceptionHandler(RateLimitExceededException.class)
+	ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex, HttpServletRequest request) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+				"Too many requests. Try again later.");
+		enrich(problem, request);
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+			.header(HttpHeaders.RETRY_AFTER, Long.toString(ex.getRetryAfterSeconds()))
+			.body(problem);
 	}
 
 	// ---- Anything else (500) ------------------------------------------------------

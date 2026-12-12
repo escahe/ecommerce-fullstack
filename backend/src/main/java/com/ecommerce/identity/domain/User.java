@@ -2,6 +2,7 @@ package com.ecommerce.identity.domain;
 
 import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 
 import com.ecommerce.shared.domain.BaseEntity;
 
@@ -25,6 +26,10 @@ import jakarta.persistence.Table;
 @DiscriminatorColumn(name = "role", discriminatorType = DiscriminatorType.STRING, length = 20)
 public abstract class User extends BaseEntity {
 
+	/** The id used outside the server (token subject). Random, so it reveals nothing. */
+	@Column(name = "public_id", nullable = false, updatable = false)
+	private UUID publicId;
+
 	@Column(nullable = false, length = 254)
 	private String email;
 
@@ -39,6 +44,7 @@ public abstract class User extends BaseEntity {
 	}
 
 	protected User(String email, String passwordHash, String fullName) {
+		this.publicId = UUID.randomUUID();
 		this.email = normalizeEmail(email);
 		this.passwordHash = Objects.requireNonNull(passwordHash, "passwordHash");
 		this.fullName = Objects.requireNonNull(fullName, "fullName").strip();
@@ -50,6 +56,10 @@ public abstract class User extends BaseEntity {
 	}
 
 	public abstract Role getRole();
+
+	public UUID getPublicId() {
+		return publicId;
+	}
 
 	public String getEmail() {
 		return email;
