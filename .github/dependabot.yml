@@ -7,6 +7,14 @@ updates:
     groups:
       spring:
         patterns: ["org.springframework*"]
+    ignore:
+      # Spring Boot stays on the 4.1.x line (patches only). Moving to a new minor
+      # or major line is a planned upgrade, not a weekly bump.
+      - dependency-name: "org.springframework.boot:spring-boot-starter-parent"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # springdoc majors follow Spring Boot majors.
+      - dependency-name: "org.springdoc:*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -17,3 +25,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # PostgreSQL stays on 16 (minor releases only), the same version as the
+      # Testcontainers image in the backend tests, which Dependabot does not track.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
