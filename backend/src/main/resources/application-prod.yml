@@ -1,0 +1,11 @@
+# Production-like settings: no API explorer, JSON (ECS) logs.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  structured:
+    format:
+      console: ecs

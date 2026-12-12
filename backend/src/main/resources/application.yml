@@ -1,0 +1,67 @@
+# Base configuration. It has no defaults for credentials: they come from the
+# environment (see .env.example). Local defaults live in application-dev.yml.
+spring:
+  application:
+    name: ecommerce-backend
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # The pool, not the request threads, is the real limit on concurrent DB work.
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: 3000
+      data-source-properties:
+        # Fail fast instead of piling up requests behind a slow query or a held lock.
+        options: "-c statement_timeout=5000 -c lock_timeout=2000"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  shutdown: graceful
+  compression:
+    enabled: true
+    min-response-size: 1KB
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    # Adds the request ID to every log line of the default console format.
+    correlation: "[%X{requestId:-}] "

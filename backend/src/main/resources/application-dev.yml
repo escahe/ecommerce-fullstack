@@ -1,0 +1,7 @@
+# Local development: defaults match .env.example and the PostgreSQL service in
+# docker-compose.yml. Active with ./mvnw spring-boot:run (see pom.xml).
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ecommerce}
+    username: ${DB_USERNAME:ecommerce}
+    password: ${DB_PASSWORD:ecommerce}
