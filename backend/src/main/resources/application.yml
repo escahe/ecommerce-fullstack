@@ -25,6 +25,12 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        # Lazy collections and proxies load in batches: one extra query per page
+        # instead of one per row, which prevents N+1 on lists.
+        default_batch_fetch_size: 50
   jackson:
     deserialization:
       fail-on-unknown-properties: true
