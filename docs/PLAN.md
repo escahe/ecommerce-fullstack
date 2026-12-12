@@ -59,7 +59,7 @@ Every risk in the OWASP Top 10:2025 is handled in the application. Rules:
 | A04 Cryptographic Failures | BCrypt for passwords (strength 12), HS512 JWT with a secret ≥ 512 bits from the environment; the app **refuses to start** in `prod` with a missing or short secret. TLS 1.3 only at the edge with hybrid post-quantum key exchange (see Post-quantum cryptography). | 1, 3, 9 |
 | A05 Injection | JPA parameters and Criteria/Specifications only (no string-built queries), Bean Validation on every request DTO, sort fields restricted to an allow-list, React escapes output and `dangerouslySetInnerHTML` is not used, CSP blocks inline scripts. | 4, 6 |
 | A06 Insecure Design | Prices and totals always computed on the server, atomic stock decrement, `Idempotency-Key` on order creation, limits on quantity, lines per order and page size, threat notes in the README. | 4, 5 |
-| A07 Authentication Failures | Rate limit on `/api/auth/login` and `/api/auth/register` per IP (Bucket4j), generic "invalid credentials" message, password policy (8–72 chars: 72 is the BCrypt limit), short-lived tokens (15 min default) with `exp`, `iss` and `aud` validated and the algorithm fixed to HS512. | 3 |
+| A07 Authentication Failures | Rate limit on `/api/auth/login` and `/api/auth/register` per IP (Bucket4j), generic "invalid credentials" message, password policy (8–72 chars: 72 is the BCrypt limit), short-lived tokens (15 min default) with `exp`, `iss` and `aud` validated and the algorithm fixed to HS512. Demo accounts are loaded only in the dev and Docker profiles, never in `prod`. | 2, 3 |
 | A08 Software or Data Integrity Failures | Signed JWTs verified on every request, no Java deserialization of client data, Jackson fails on unknown properties for request DTOs, CI builds from lockfiles. | 3, CI |
 | A09 Logging & Alerting Failures | Structured JSON logs with a correlation ID (`X-Request-Id`), security events logged (login failure, 401, 403, rate-limit hit), no passwords, tokens or full emails in logs. | 1, 3 |
 | A10 Mishandling of Exceptional Conditions | One global exception handler, fail closed (an unknown error is a 500 with a generic body, never a partial success), transactions roll back on any exception, timeouts on DB connections and statements. | 1, 5 |
@@ -165,7 +165,7 @@ Path to microservices (documented, not implemented): `catalog` goes first, becau
 ## Domain model
 
 ```
-BaseEntity (@MappedSuperclass): id, createdAt, updatedAt
+BaseEntity (@MappedSuperclass): id (identity column), createdAt, updatedAt
 User (abstract, @Inheritance SINGLE_TABLE, discriminator "role")
  ├─ Customer   (shippingAddress, phone?)       -- places orders
  └─ Admin      (no extra fields needed)        -- manages products
@@ -173,7 +173,7 @@ User (abstract, @Inheritance SINGLE_TABLE, discriminator "role")
 Category: id, name (unique)
 Product: name, description, price numeric(12,2), stock, imageUrl, active, category (ManyToOne), @Version
 Order ("orders" table): customer (ManyToOne), status (PLACED, CANCELLED…), total, idempotencyKey (unique per customer, nullable), requestHash, items (OneToMany, cascade, orphanRemoval)
-OrderItem: order (ManyToOne), product (ManyToOne), quantity, unitPrice (price snapshot), subtotal
+OrderItem: order (ManyToOne), product (ManyToOne), quantity, productName and unitPrice (snapshot at purchase time), subtotal
 ```
 
 Why: OrderItem turns the N↔N into an entity that keeps quantity and the price at purchase time; SINGLE_TABLE inheritance on User is the inheritance example and also drives authorization (ADMIN vs CUSTOMER); `@Version` on Product protects admin edits from lost updates, while stock uses an atomic conditional update (see Scalability).
@@ -197,7 +197,7 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 
 ## Feature branches
 
-### 1. `feature/backend-setup` — [ ]
+### 1. `feature/backend-setup` — [x]
 - Spring Boot 4.1.x project in `backend/` (Maven Wrapper, Java 21 release), dependencies from `CLAUDE.md`.
 - `docker-compose.yml` with PostgreSQL only (for local dev); `application.yml` with env-based config, `dev` and `prod` profiles, and `.env.example`.
 - Flyway baseline, `ddl-auto=validate`, `open-in-view=false`, virtual threads, HikariCP and timeouts, graceful shutdown, compression.
@@ -211,8 +211,8 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 
 ### 2. `feature/data-model` — [ ]
 - Flyway migration(s) for users, categories, products, orders, order_items (constraints such as `price >= 0` and `stock >= 0`, indexes on product name/category/price, unique email, unique (customer_id, idempotency_key)).
-- Entities as in the domain model, repositories, seed data migration (categories, ~20 products, one admin with a documented demo password).
-- `@DataJpaTest` + Testcontainers tests for mappings, inheritance and the main queries.
+- Entities as in the domain model, repository ports with Spring Data adapters, demo data as repeatable migrations in `db/demo` (categories, ~20 products, one admin and one customer with documented demo passwords), loaded only in the dev and Docker profiles.
+- `@DataJpaTest` + Testcontainers tests for mappings, inheritance, database constraints, the main queries (statement counts for N+1), the atomic stock decrement under concurrency, and the demo data.
 
 ### 3. `feature/auth-jwt` — [ ]
 - Register and login, BCrypt, JWT issue (HS512 with a 512-bit secret, `kid` header, algorithm set in one configuration class, configurable expiry, claims: sub=userId, email, role, iss, aud) and validation via resource server; roles mapped to authorities.
