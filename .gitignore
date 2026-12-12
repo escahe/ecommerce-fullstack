@@ -1,0 +1,32 @@
+# Private context for Claude Code
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Java / Maven
+target/
+*.class
+*.log
+
+# Node
+node_modules/
+dist/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Assignment brief (private)
+docs/assignment.pdf
+
+# Coverage / test output
+coverage/
+playwright-report/
+test-results/
