@@ -1,6 +1,7 @@
 package com.ecommerce.identity.adapter.out.persistence;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import com.ecommerce.identity.application.port.out.UserRepository;
 import com.ecommerce.identity.domain.User;
@@ -22,8 +23,8 @@ class UserPersistenceAdapter implements UserRepository {
 	}
 
 	@Override
-	public Optional<User> findById(Long id) {
-		return users.findById(id);
+	public Optional<User> findByPublicId(UUID publicId) {
+		return users.findByPublicId(publicId);
 	}
 
 	@Override

@@ -17,9 +17,12 @@ import org.springframework.context.annotation.Import;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@SpringBootTest
+@SpringBootTest(properties = { TestJwt.SECRET_PROPERTY, "app.security.cors.allowed-origins=" + IntegrationTest.ALLOWED_ORIGIN })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public @interface IntegrationTest {
+
+	/** The one origin allowed by CORS in integration tests. */
+	String ALLOWED_ORIGIN = "https://shop.example.com";
 
 }

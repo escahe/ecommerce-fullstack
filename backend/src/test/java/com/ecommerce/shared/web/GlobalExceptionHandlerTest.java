@@ -40,8 +40,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ecommerce.TestJwt;
 import com.ecommerce.shared.domain.BusinessRuleException;
 import com.ecommerce.shared.domain.ConflictException;
+import com.ecommerce.shared.domain.InvalidCredentialsException;
 import com.ecommerce.shared.domain.ResourceNotFoundException;
 import com.ecommerce.shared.security.SecurityConfig;
 
@@ -49,7 +51,7 @@ import com.ecommerce.shared.security.SecurityConfig;
  * One test per exception mapping: status, RFC 9457 body shape, and no internal
  * details (exception messages, SQL, class names) leaking into the response.
  */
-@WebMvcTest(controllers = GlobalExceptionHandlerTest.ProbeController.class)
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.ProbeController.class, properties = TestJwt.SECRET_PROPERTY)
 @Import({ SecurityConfig.class, GlobalExceptionHandlerTest.ProbeController.class })
 @WithMockUser(roles = "CUSTOMER")
 class GlobalExceptionHandlerTest {
@@ -145,6 +147,19 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
+	void invalidCredentialsReturn401WithTheGenericMessage() throws Exception {
+		perform(get("/probe/invalid-credentials")).andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.detail").value("Invalid email or password."));
+	}
+
+	@Test
+	void rateLimitReturns429WithRetryAfter() throws Exception {
+		perform(get("/probe/rate-limited")).andExpect(status().isTooManyRequests())
+			.andExpect(header().string("Retry-After", "42"))
+			.andExpect(jsonPath("$.detail").value("Too many requests. Try again later."));
+	}
+
+	@Test
 	void missingRoleReturns403() throws Exception {
 		perform(get("/probe/admin-only")).andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.status").value(403));
@@ -225,6 +240,16 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/business-rule")
 		void businessRule() {
 			throw new BusinessRuleException("Product is not active.");
+		}
+
+		@GetMapping("/invalid-credentials")
+		void invalidCredentials() {
+			throw new InvalidCredentialsException();
+		}
+
+		@GetMapping("/rate-limited")
+		void rateLimited() {
+			throw new RateLimitExceededException(42);
 		}
 
 		@GetMapping("/admin-only")

@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Import;
  * Starts the real embedded Tomcat and checks that requests run on virtual threads,
  * so a request blocked on I/O does not hold a platform thread.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = TestJwt.SECRET_PROPERTY)
 @Import(TestcontainersConfiguration.class)
 class VirtualThreadsIntegrationTest {
 

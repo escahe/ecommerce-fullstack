@@ -53,7 +53,7 @@ Every risk in the OWASP Top 10:2025 is handled in the application. Rules:
 
 | Risk | Mitigation in this project | Branch |
 |---|---|---|
-| A01 Broken Access Control | Deny by default (`anyRequest().authenticated()`), role checks on the server (`ADMIN` for product writes, `CUSTOMER` for orders), ownership enforced in the query (`findByIdAndCustomerId` → 404, no ID enumeration), strict CORS allow-list, no mass assignment (request DTOs never carry `role`, `id`, `price` of an order line or `customerId`). | 3, 4, 5 |
+| A01 Broken Access Control | Deny by default (`anyRequest().authenticated()`), role checks on the server (`ADMIN` for product writes, `CUSTOMER` for orders), ownership enforced in the query (`findByIdAndCustomerId` → 404), public random UUIDs for users and orders so responses and tokens never reveal internal sequential keys, strict CORS allow-list, no mass assignment (request DTOs never carry `role`, `id`, `price` of an order line or `customerId`). | 3, 4, 5 |
 | A02 Security Misconfiguration | Stack traces and internal messages never returned (`ProblemDetail` only), actuator exposes only `health`, Swagger UI disabled in the `prod` profile, security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`) from Spring Security and nginx, non-root containers. | 1, 3, 9 |
 | A03 Software Supply Chain Failures | Pinned versions and lockfiles (`package-lock.json`, Maven Wrapper pinned to one Maven version), Dependabot for Maven, npm, Docker and GitHub Actions (patch and minor updates; a new Spring Boot line or a PostgreSQL major is a planned upgrade, ignored in `dependabot.yml`), `npm audit --audit-level=high` in CI, base images pinned by tag. | 1, 6, 9 |
 | A04 Cryptographic Failures | BCrypt for passwords (strength 12), HS512 JWT with a secret ≥ 512 bits from the environment; the app **refuses to start** in `prod` with a missing or short secret. TLS 1.3 only at the edge with hybrid post-quantum key exchange (see Post-quantum cryptography). | 1, 3, 9 |
@@ -169,10 +169,10 @@ BaseEntity (@MappedSuperclass): id (identity column), createdAt, updatedAt
 User (abstract, @Inheritance SINGLE_TABLE, discriminator "role")
  ├─ Customer   (shippingAddress, phone?)       -- places orders
  └─ Admin      (no extra fields needed)        -- manages products
-   fields: email (unique, lower-case), passwordHash (BCrypt), fullName
+   fields: publicId (random UUID, the only user id outside the server), email (unique, lower-case), passwordHash (BCrypt), fullName
 Category: id, name (unique)
 Product: name, description, price numeric(12,2), stock, imageUrl, active, category (ManyToOne), @Version
-Order ("orders" table): customer (ManyToOne), status (PLACED, CANCELLED…), total, idempotencyKey (unique per customer, nullable), requestHash, items (OneToMany, cascade, orphanRemoval)
+Order ("orders" table): publicId (random UUID used in the API), customer (ManyToOne), status (PLACED, CANCELLED…), total, idempotencyKey (unique per customer, nullable), requestHash, items (OneToMany, cascade, orphanRemoval)
 OrderItem: order (ManyToOne), product (ManyToOne), quantity, productName and unitPrice (snapshot at purchase time), subtotal
 ```
 
@@ -182,7 +182,7 @@ Why: OrderItem turns the N↔N into an entity that keeps quantity and the price 
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | `/api/auth/register` | public, rate-limited | creates a Customer; 409 if email exists |
+| POST | `/api/auth/register` | public, rate-limited | creates a Customer and returns the same body as login (201); 409 if email exists |
 | POST | `/api/auth/login` | public, rate-limited | returns `{ accessToken, tokenType, expiresIn, user }`; 401 on bad credentials |
 | GET | `/api/auth/me` | user | current user |
 | GET | `/api/products` | public | `?name=&categoryId=&minPrice=&maxPrice=&page=&size=&sort=` (JPA Specifications, sort allow-list, max size 100) |
@@ -209,13 +209,13 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - GitHub Actions CI (`./mvnw verify`) and Dependabot config.
 - Done when: `./mvnw verify` passes and the app starts against the compose database.
 
-### 2. `feature/data-model` — [ ]
+### 2. `feature/data-model` — [x]
 - Flyway migration(s) for users, categories, products, orders, order_items (constraints such as `price >= 0` and `stock >= 0`, indexes on product name/category/price, unique email, unique (customer_id, idempotency_key)).
 - Entities as in the domain model, repository ports with Spring Data adapters, demo data as repeatable migrations in `db/demo` (categories, ~20 products, one admin and one customer with documented demo passwords), loaded only in the dev and Docker profiles.
 - `@DataJpaTest` + Testcontainers tests for mappings, inheritance, database constraints, the main queries (statement counts for N+1), the atomic stock decrement under concurrency, and the demo data.
 
 ### 3. `feature/auth-jwt` — [ ]
-- Register and login, BCrypt, JWT issue (HS512 with a 512-bit secret, `kid` header, algorithm set in one configuration class, configurable expiry, claims: sub=userId, email, role, iss, aud) and validation via resource server; roles mapped to authorities.
+- Register and login, BCrypt, JWT issue (HS512 with a 512-bit secret, `kid` header, algorithm set in one configuration class, configurable expiry, claims: sub=user public UUID, email, role, iss, aud) and validation via resource server; roles mapped to authorities.
 - Stateless security config, deny by default, CORS for the frontend origin, security headers, 401/403 as ProblemDetail, `/api/auth/me`.
 - Rate limiting on the auth endpoints (429), security event logging, startup check of the secret in `prod`.
 - Tests: service unit tests, MockMvc for register/login/me (valid, invalid credentials, duplicate email, validation errors, rate limit), protected endpoint without/with/expired/tampered token or wrong `alg`, security headers present, CORS rejects unknown origins, passwords and tokens absent from logs.
@@ -228,7 +228,7 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 ### 5. `feature/orders` — [ ]
 - Create order (one or more items, merge duplicate product lines, quantity 1–100, at most 50 lines, product active, enough stock), atomic conditional stock decrement in `productId` order, price snapshot, total; all in one transaction.
 - `Idempotency-Key`: first request → 201; same key + same body (compared by request hash) → the existing order (200); same key + different body → 409. Two concurrent requests with the same key: the loser hits the unique constraint, its transaction rolls back, and it reads the winner's order in a new transaction and returns it.
-- Order history (paginated, newest first) and order detail scoped to the current user, with no N+1.
+- Order history (paginated, newest first) and order detail scoped to the current user, with no N+1. Orders are addressed by their public UUID (migration adding `orders.public_id`); the bigint key stays internal.
 - Tests: service unit tests (stock, inactive product, idempotency), MockMvc (customer vs admin vs anonymous, another user's order → 404), integration tests for the full flow, **concurrent orders on the last units of stock (no overselling)** and **concurrent requests with the same idempotency key (one order)**.
 - Check coverage ≥ 80 % here; the backend is functionally complete after this branch.
 
