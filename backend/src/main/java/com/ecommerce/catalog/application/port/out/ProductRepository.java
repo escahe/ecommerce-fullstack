@@ -1,5 +1,7 @@
 package com.ecommerce.catalog.application.port.out;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import com.ecommerce.catalog.application.port.in.ProductSearchCriteria;
@@ -16,6 +18,9 @@ public interface ProductRepository {
 	Product saveAndFlush(Product product);
 
 	Optional<Product> findById(Long id);
+
+	/** The products with these ids that exist, in one query, in no particular order. */
+	List<Product> findAllById(Collection<Long> ids);
 
 	/** Like {@link #findById(Long)}, with the category fetched in the same query. */
 	Optional<Product> findByIdWithCategory(Long id);

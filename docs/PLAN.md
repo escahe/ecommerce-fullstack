@@ -220,7 +220,7 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - Rate limiting on the auth endpoints (429), security event logging, startup check of the secret in `prod`.
 - Tests: service unit tests, MockMvc for register/login/me (valid, invalid credentials, duplicate email, validation errors, rate limit), protected endpoint without/with/expired/tampered token or wrong `alg`, security headers present, CORS rejects unknown origins, passwords and tokens absent from logs.
 
-### 4. `feature/products` — [ ]
+### 4. `feature/products` — [x]
 - Product CRUD (ADMIN for writes), categories list, search with Specifications + pagination/sorting (allow-list, max page size), DTO validation.
 - HTTP caching headers for the public catalog, Caffeine cache for categories.
 - Tests: Specification/search integration tests (each filter and combinations), MockMvc for CRUD with roles (anonymous, customer 403, admin), not-found, validation and invalid-sort cases, injection payloads in filters treated as literals, unknown JSON fields rejected (no mass assignment).

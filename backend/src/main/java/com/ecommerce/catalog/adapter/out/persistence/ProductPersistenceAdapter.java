@@ -1,5 +1,7 @@
 package com.ecommerce.catalog.adapter.out.persistence;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import com.ecommerce.catalog.application.port.in.ProductSearchCriteria;
@@ -35,6 +37,11 @@ class ProductPersistenceAdapter implements ProductRepository {
 	@Override
 	public Optional<Product> findById(Long id) {
 		return products.findById(id);
+	}
+
+	@Override
+	public List<Product> findAllById(Collection<Long> ids) {
+		return products.findAllById(ids);
 	}
 
 	@Override

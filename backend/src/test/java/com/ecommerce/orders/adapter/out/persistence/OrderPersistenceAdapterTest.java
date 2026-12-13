@@ -62,7 +62,7 @@ class OrderPersistenceAdapterTest {
 		Order saved = orders.saveAndFlush(orderOf(jane, 2, 1));
 		entityManager.clear();
 
-		Order found = orders.findByIdAndCustomerId(saved.getId(), jane.getId()).orElseThrow();
+		Order found = orders.findByPublicIdAndCustomer(saved.getPublicId(), jane.getPublicId()).orElseThrow();
 
 		assertThat(found.getTotal()).isEqualByComparingTo("120.18");
 		assertThat(found.getItems()).extracting(OrderItem::getProductName, OrderItem::getQuantity)
@@ -75,7 +75,7 @@ class OrderPersistenceAdapterTest {
 	void anotherCustomersOrderIsNotFound() {
 		Order janesOrder = orders.saveAndFlush(orderOf(jane, 1, 0));
 
-		assertThat(orders.findByIdAndCustomerId(janesOrder.getId(), john.getId())).isEmpty();
+		assertThat(orders.findByPublicIdAndCustomer(janesOrder.getPublicId(), john.getPublicId())).isEmpty();
 	}
 
 	@Test
@@ -84,8 +84,8 @@ class OrderPersistenceAdapterTest {
 		entityManager.clear();
 		Statistics statistics = statistics();
 
-		Order found = orders.findByIdAndCustomerId(saved.getId(), jane.getId()).orElseThrow();
-		found.getItems().forEach(OrderItem::getSubtotal);
+		Order found = orders.findByPublicIdAndCustomer(saved.getPublicId(), jane.getPublicId()).orElseThrow();
+		found.getItems().forEach(item -> item.getProduct().getId());
 
 		assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
 	}
@@ -97,8 +97,8 @@ class OrderPersistenceAdapterTest {
 		Order third = orders.saveAndFlush(orderOf(jane, 1, 1));
 		orders.saveAndFlush(orderOf(john, 1, 0));
 
-		PageResult<Order> firstPage = orders.findByCustomerId(jane.getId(), new PageQuery(0, 2));
-		PageResult<Order> secondPage = orders.findByCustomerId(jane.getId(), new PageQuery(1, 2));
+		PageResult<Order> firstPage = orders.findByCustomer(jane.getPublicId(), new PageQuery(0, 2));
+		PageResult<Order> secondPage = orders.findByCustomer(jane.getPublicId(), new PageQuery(1, 2));
 
 		assertThat(firstPage.content()).containsExactly(third, second);
 		assertThat(secondPage.content()).containsExactly(first);
@@ -114,7 +114,7 @@ class OrderPersistenceAdapterTest {
 		entityManager.clear();
 		Statistics statistics = statistics();
 
-		PageResult<Order> page = orders.findByCustomerId(jane.getId(), new PageQuery(0, 10));
+		PageResult<Order> page = orders.findByCustomer(jane.getPublicId(), new PageQuery(0, 10));
 		page.content().forEach(order -> order.getItems().forEach(OrderItem::getSubtotal));
 
 		// Page query + count query + one batch for the lines of every order on the page.
@@ -126,8 +126,8 @@ class OrderPersistenceAdapterTest {
 	void findsAnOrderByItsIdempotencyKeyForThatCustomerOnly() {
 		Order saved = orders.saveAndFlush(orderWithKey(jane, "key-1", "hash-a"));
 
-		assertThat(orders.findByCustomerIdAndIdempotencyKey(jane.getId(), "key-1")).contains(saved);
-		assertThat(orders.findByCustomerIdAndIdempotencyKey(john.getId(), "key-1")).isEmpty();
+		assertThat(orders.findByCustomerAndIdempotencyKey(jane.getPublicId(), "key-1")).contains(saved);
+		assertThat(orders.findByCustomerAndIdempotencyKey(john.getPublicId(), "key-1")).isEmpty();
 	}
 
 	@Test

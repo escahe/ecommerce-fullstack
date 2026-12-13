@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 import com.ecommerce.catalog.domain.Product;
 import com.ecommerce.identity.domain.Customer;
@@ -33,6 +34,10 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "orders")
 public class Order extends BaseEntity {
+
+	/** The id used in the API. Random, so it reveals neither sales volume nor other orders. */
+	@Column(name = "public_id", nullable = false, updatable = false)
+	private UUID publicId;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "customer_id", nullable = false)
@@ -63,6 +68,7 @@ public class Order extends BaseEntity {
 		if ((idempotencyKey == null) != (requestHash == null)) {
 			throw new IllegalArgumentException("idempotencyKey and requestHash go together");
 		}
+		this.publicId = UUID.randomUUID();
 		this.customer = Objects.requireNonNull(customer, "customer");
 		this.idempotencyKey = idempotencyKey;
 		this.requestHash = requestHash;
@@ -96,6 +102,10 @@ public class Order extends BaseEntity {
 
 	public boolean matchesRequest(String otherRequestHash) {
 		return requestHash != null && requestHash.equals(otherRequestHash);
+	}
+
+	public UUID getPublicId() {
+		return publicId;
 	}
 
 	public Customer getCustomer() {
