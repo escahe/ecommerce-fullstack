@@ -12,3 +12,6 @@ afterEach(() => {
   localStorage.clear()
 })
 afterAll(() => server.close())
+
+// jsdom has no layout, so it does not implement scrolling; pages call it after changing page.
+window.scrollTo = () => {}

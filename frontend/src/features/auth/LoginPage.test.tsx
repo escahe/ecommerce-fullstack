@@ -31,7 +31,7 @@ describe('LoginPage', () => {
     expect(await screen.findByText('Enter a valid email address.')).toBeInTheDocument()
   })
 
-  it('signs in with a normalized email, saves the session and goes home', async () => {
+  it('signs in with a normalized email, saves the session and goes to the catalog', async () => {
     let sent: unknown
     server.use(
       http.post(apiUrl('/auth/login'), async ({ request }) => {
@@ -47,7 +47,7 @@ describe('LoginPage', () => {
     expect(sent).toEqual({ email: 'jane@example.com', password: 'Secret123!' })
     expect(store.getState().auth.token).toBe('new-token')
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ token: 'new-token', user: JANE })
-    expect(await screen.findByText('Welcome back, Jane Doe')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Products' })).toBeInTheDocument()
   })
 
   it('shows the generic message for wrong credentials and keeps the user here', async () => {
