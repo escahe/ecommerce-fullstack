@@ -18,7 +18,7 @@ export function product(overrides: Partial<Product> = {}): Product {
     description: 'Over-ear, noise cancelling.',
     price: 89.99,
     stock: 25,
-    imageUrl: 'https://picsum.photos/seed/headphones/600/400',
+    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900&h=600&fit=crop&auto=format&q=80',
     active: true,
     category: ELECTRONICS,
     version: 0,

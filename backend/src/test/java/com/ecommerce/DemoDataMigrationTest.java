@@ -43,6 +43,30 @@ class DemoDataMigrationTest {
 	}
 
 	@Test
+	void everyDemoProductHasItsOwnUnsplashPhoto() {
+		assertThat(jdbc.queryForList("select image_url from products", String.class)).hasSize(20)
+			.allSatisfy(url -> assertThat(url).matches(
+					"https://images\\.unsplash\\.com/photo-[0-9a-f-]+\\?w=900&h=600&fit=crop&auto=format&q=80"))
+			.doesNotHaveDuplicates();
+	}
+
+	@Test
+	void runningTheDemoScriptsAgainReplacesOldPicsumImagesButKeepsEditedOnes() {
+		jdbc.update("update products set image_url = 'https://picsum.photos/seed/headphones/600/400' "
+				+ "where name = 'Wireless Headphones'");
+		jdbc.update("update products set image_url = 'https://cdn.example.com/my-tent.jpg' where name = 'Camping Tent'");
+		long versionBefore = version("Wireless Headphones");
+
+		new ResourceDatabasePopulator(DEMO_SCRIPTS).execute(dataSource);
+
+		assertThat(imageUrl("Wireless Headphones")).startsWith("https://images.unsplash.com/photo-");
+		assertThat(version("Wireless Headphones")).as("a stale admin edit must fail").isEqualTo(versionBefore + 1);
+		assertThat(imageUrl("Camping Tent")).isEqualTo("https://cdn.example.com/my-tent.jpg");
+		assertThat(jdbc.queryForObject("select count(*) from products where image_url like '%picsum%'", Long.class))
+			.isZero();
+	}
+
+	@Test
 	void demoUsersHaveTheDocumentedRolesAndPasswords() {
 		BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 		Map<String, Object> admin = user("admin@ecommerce.local");
@@ -65,6 +89,14 @@ class DemoDataMigrationTest {
 
 	private long count(String table) {
 		return jdbc.queryForObject("select count(*) from " + table, Long.class);
+	}
+
+	private String imageUrl(String productName) {
+		return jdbc.queryForObject("select image_url from products where name = ?", String.class, productName);
+	}
+
+	private long version(String productName) {
+		return jdbc.queryForObject("select version from products where name = ?", Long.class, productName);
 	}
 
 	private Map<String, Object> user(String email) {
