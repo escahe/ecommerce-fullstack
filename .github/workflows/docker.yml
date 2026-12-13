@@ -1,0 +1,59 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "load-tests/**"
+      - "scripts/**"
+      - "docker-compose.yml"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "load-tests/**"
+      - "scripts/**"
+      - "docker-compose.yml"
+      - ".github/workflows/docker.yml"
+
+# Least privilege: the job only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Compose stack, TLS and smoke tests, order load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Actions are pinned to a commit SHA (the tag is in the comment); Dependabot updates them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      # TLS 1.3 only, hybrid post-quantum groups, security headers, redirect,
+      # API proxy, non-root containers, rate limit behind nginx.
+      - name: Smoke tests
+        run: bash scripts/smoke-test.sh
+
+      # A short contention run: concurrent checkouts of one product never oversell.
+      - name: Order load test (no oversell)
+        run: docker compose --profile loadtest run --rm -e STOCK=200 -e ATTEMPTS=300 -e P95_MS=5000 k6 run --quiet /scripts/orders.js
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

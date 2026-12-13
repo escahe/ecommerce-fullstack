@@ -246,11 +246,11 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - Tests for the cart reducer and the checkout flow (mocked API).
 - Optional if time allows: a minimal admin page for products. Otherwise product CRUD is shown through Swagger and listed in "what would come next".
 
-### 9. `feature/docker` — [ ]
+### 9. `feature/docker` — [x]
 - Dockerfiles (backend multi-stage with the wrapper, non-root JRE image; frontend build served by nginx with the `/api` proxy and security headers/CSP), full `docker-compose.yml` (db, backend, frontend) with health checks.
 - nginx serves HTTPS with TLS 1.3 only and hybrid post-quantum key exchange (OpenSSL 3.5+ in the image, groups `X25519MLKEM768:SecP384r1MLKEM1024:X25519`), a local self-signed ECDSA P-384 certificate generated at first start, and a CI check of the negotiated group.
 - Ports: frontend (nginx) `https://localhost:3443` (`http://localhost:3000` redirects to it), backend `http://localhost:8080` (Swagger at `/swagger-ui.html`), PostgreSQL `5432`. In local dev, Vite runs on `5173` and proxies `/api` to `8080`.
-- k6 load test scripts (`load-tests/`) run via Docker; results recorded in the README.
+- k6 load test scripts (`load-tests/`) run via Docker; results recorded in `load-tests/README.md` (linked from the README in branch 10).
 - Done when `docker compose up --build` starts everything from a clean clone and the whole flow works at `https://localhost:3443`.
 
 ### 10. `feature/readme-and-theory` — [ ]

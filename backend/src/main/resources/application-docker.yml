@@ -1,0 +1,12 @@
+# Docker Compose demo stack (docker-compose.yml): production settings plus the demo
+# catalog and demo users. Active as SPRING_PROFILES_ACTIVE=prod,docker.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+
+# The API explorer stays available on the backend port for the demo; prod turns it off.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
