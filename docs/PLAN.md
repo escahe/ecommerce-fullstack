@@ -214,7 +214,7 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - Entities as in the domain model, repository ports with Spring Data adapters, demo data as repeatable migrations in `db/demo` (categories, ~20 products, one admin and one customer with documented demo passwords), loaded only in the dev and Docker profiles.
 - `@DataJpaTest` + Testcontainers tests for mappings, inheritance, database constraints, the main queries (statement counts for N+1), the atomic stock decrement under concurrency, and the demo data.
 
-### 3. `feature/auth-jwt` — [ ]
+### 3. `feature/auth-jwt` — [x]
 - Register and login, BCrypt, JWT issue (HS512 with a 512-bit secret, `kid` header, algorithm set in one configuration class, configurable expiry, claims: sub=user public UUID, email, role, iss, aud) and validation via resource server; roles mapped to authorities.
 - Stateless security config, deny by default, CORS for the frontend origin, security headers, 401/403 as ProblemDetail, `/api/auth/me`.
 - Rate limiting on the auth endpoints (429), security event logging, startup check of the secret in `prod`.

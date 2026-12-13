@@ -51,6 +51,12 @@ public class SecurityConfig {
 	/** Public POST endpoints (rate-limited by {@code AuthRateLimitFilter}). */
 	static final String[] PUBLIC_POST_PATHS = { "/api/auth/register", "/api/auth/login" };
 
+	/** The public catalog: anyone can browse products and categories. */
+	static final String[] PUBLIC_GET_PATHS = { "/api/products", "/api/products/*", "/api/categories" };
+
+	/** Catalog writes: administrators only, checked before the request body is read. */
+	static final String[] ADMIN_PATHS = { "/api/products", "/api/products/**" };
+
 	/**
 	 * The API returns JSON only; the policy also covers the Swagger UI served by this
 	 * application. The frontend gets its own policy from nginx.
@@ -79,6 +85,10 @@ public class SecurityConfig {
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, PUBLIC_POST_PATHS)
 				.permitAll()
+				.requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS)
+				.permitAll()
+				.requestMatchers(ADMIN_PATHS)
+				.hasRole("ADMIN")
 				.anyRequest()
 				.authenticated())
 			.oauth2ResourceServer(resourceServer -> resourceServer

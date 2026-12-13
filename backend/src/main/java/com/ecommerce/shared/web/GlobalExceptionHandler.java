@@ -254,8 +254,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static List<InvalidField> fieldErrors(BindingResult result) {
 		return result.getAllErrors()
 			.stream()
-			.map(error -> new InvalidField(error instanceof FieldError fieldError ? fieldError.getField()
-					: error.getObjectName(), error.getDefaultMessage()))
+			.map(error -> error instanceof FieldError fieldError
+					? new InvalidField(fieldError.getField(),
+							// A conversion failure's default message names Java types: never return it.
+							fieldError.isBindingFailure() ? "Invalid value." : fieldError.getDefaultMessage())
+					: new InvalidField(error.getObjectName(), error.getDefaultMessage()))
 			.sorted(Comparator.comparing(InvalidField::field))
 			.toList();
 	}
