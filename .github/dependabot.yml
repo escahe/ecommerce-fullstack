@@ -30,3 +30,22 @@ updates:
       # Testcontainers image in the backend tests, which Dependabot does not track.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      # Packages that are released together are updated together.
+      mui:
+        patterns: ["@mui/*", "@emotion/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      testing:
+        patterns: ["vitest", "@vitest/*", "@testing-library/*", "jsdom", "msw"]
+      lint:
+        patterns: ["eslint", "@eslint/*", "typescript-eslint", "eslint-plugin-*", "globals"]
+    ignore:
+      # A new major (React Router, MUI, TypeScript...) is a planned upgrade, not a weekly bump.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

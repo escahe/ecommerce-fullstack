@@ -40,5 +40,5 @@ The build plan, feature branches and acceptance criteria are in `docs/PLAN.md`. 
 ## Commands (fill in as they are created)
 
 - Backend: `cd backend && ./mvnw verify` (tests, architecture rules, coverage gate; needs Docker for Testcontainers). Run locally: `docker compose up -d db`, then `cd backend && ./mvnw spring-boot:run` (dev profile, http://localhost:8080, Swagger at /swagger-ui.html).
-- Frontend: `cd frontend && npm run dev`, `npm test`, `npm run build`
+- Frontend: `cd frontend && npm run dev` (http://localhost:5173, proxies `/api` to `API_URL`, default http://localhost:8080), `npm run lint`, `npm test` (`npm run test:coverage` for the 80 % gate), `npm run build`. Node 24 (`.nvmrc`).
 - Full stack: `docker compose up --build`

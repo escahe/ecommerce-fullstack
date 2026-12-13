@@ -225,7 +225,7 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - HTTP caching headers for the public catalog, Caffeine cache for categories.
 - Tests: Specification/search integration tests (each filter and combinations), MockMvc for CRUD with roles (anonymous, customer 403, admin), not-found, validation and invalid-sort cases, injection payloads in filters treated as literals, unknown JSON fields rejected (no mass assignment).
 
-### 5. `feature/orders` — [ ]
+### 5. `feature/orders` — [x]
 - Create order (one or more items, merge duplicate product lines, quantity 1–100, at most 50 lines, product active, enough stock), atomic conditional stock decrement in `productId` order, price snapshot, total; all in one transaction.
 - `Idempotency-Key`: first request → 201; same key + same body (compared by request hash) → the existing order (200); same key + different body → 409. Two concurrent requests with the same key: the loser hits the unique constraint, its transaction rolls back, and it reads the winner's order in a new transaction and returns it.
 - Order history (paginated, newest first) and order detail scoped to the current user, with no N+1. Orders are addressed by their public UUID (migration adding `orders.public_id`); the bigint key stays internal.
