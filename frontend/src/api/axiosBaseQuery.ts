@@ -1,5 +1,5 @@
 import type { BaseQueryFn } from '@reduxjs/toolkit/query'
-import axios, { type AxiosRequestConfig } from 'axios'
+import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios'
 
 import { loggedOut, type AuthState } from '../features/auth/authSlice'
 import type { ApiError, ProblemDetail } from './problem'
@@ -19,11 +19,16 @@ export interface RequestArgs {
   headers?: Record<string, string>
 }
 
+/** What a query sees of a successful response besides its body. */
+export interface ResponseMeta {
+  headers: AxiosResponse['headers']
+}
+
 /**
  * RTK Query base query on axios. It adds the bearer token, turns every failure into
  * an {@link ApiError}, and ends the session when the server rejects the token.
  */
-export function axiosBaseQuery(): BaseQueryFn<RequestArgs, unknown, ApiError> {
+export function axiosBaseQuery(): BaseQueryFn<RequestArgs, unknown, ApiError, object, ResponseMeta> {
   return async (args, api) => {
     const token = (api.getState() as { auth: AuthState }).auth.token
     try {
