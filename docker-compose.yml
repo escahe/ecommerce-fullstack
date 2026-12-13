@@ -1,5 +1,8 @@
-# Local development database. The full stack (backend and frontend) is added later.
-# Values come from .env (copy .env.example); the defaults match application-dev.yml.
+# Full stack: PostgreSQL, backend and frontend (nginx with HTTPS).
+#   docker compose up --build        -> https://localhost:3443
+#   docker compose up -d db          -> database only, for local development
+# Values come from .env (copy .env.example). Every default below is a local
+# development value: use your own secrets in any shared environment.
 services:
   db:
     image: postgres:16.16-alpine
@@ -9,7 +12,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-ecommerce}
     ports:
       # Bound to localhost only: the database is not reachable from the network.
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -17,6 +20,66 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      # Production settings plus the demo catalog and demo users.
+      SPRING_PROFILES_ACTIVE: prod,docker
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-ecommerce}
+      DB_USERNAME: ${DB_USERNAME:-ecommerce}
+      DB_PASSWORD: ${DB_PASSWORD:-ecommerce}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-20}
+      # Same local key as .env.example. Generate your own: openssl rand -base64 64
+      JWT_SECRET: ${JWT_SECRET:-8s+oezytDA3zCZIA1qNXSKMShsgoid7BvMfMyi9oDarA5VSJP9smbUegAUcaJidbM1DQxqxOTypvk7iVSC8n7g==}
+      JWT_EXPIRY: ${JWT_EXPIRY:-15m}
+      # The app is served from the same origin as the API (nginx proxy): no CORS needed.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      AUTH_RATE_LIMIT_CAPACITY: ${AUTH_RATE_LIMIT_CAPACITY:-10}
+    ports:
+      # Direct access for Swagger (/swagger-ui.html); the browser app goes through nginx.
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      HTTPS_PUBLIC_PORT: ${FRONTEND_HTTPS_PORT:-3443}
+      # The demo catalog's photos come from Unsplash. Production leaves this empty.
+      CSP_IMG_SRC_EXTRA: https://images.unsplash.com
+    ports:
+      - "127.0.0.1:${FRONTEND_HTTPS_PORT:-3443}:8443"
+      # Redirects to HTTPS.
+      - "127.0.0.1:${FRONTEND_HTTP_PORT:-3000}:8080"
+    volumes:
+      # Keeps the self-signed certificate (and the browser exception) across restarts.
+      - frontend-certs:/etc/nginx/certs
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Load tests (k6), only on demand: see load-tests/README.md. The image is pinned
+  # by tag in this file, which Dependabot tracks (docker-compose ecosystem).
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [loadtest]
+    environment:
+      BASE_URL: https://frontend:8443
+    volumes:
+      - ./load-tests:/scripts:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
 
 volumes:
   db-data:
+  frontend-certs:

@@ -49,3 +49,15 @@ updates:
       # A new major (React Router, MUI, TypeScript...) is a planned upgrade, not a weekly bump.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+
+  # Base images of the Dockerfiles (pinned by tag).
+  - package-ecosystem: docker
+    directories: ["/backend", "/frontend"]
+    schedule:
+      interval: weekly
+    ignore:
+      # A new Java LTS or Node major is a planned upgrade, not a weekly bump.
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

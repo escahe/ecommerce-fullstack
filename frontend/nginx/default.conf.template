@@ -1,0 +1,95 @@
+# Rendered by the image entrypoint (envsubst): ${VARIABLES} come from the environment,
+# with defaults in the Dockerfile. nginx's own $variables are left untouched.
+
+server_tokens off;
+
+upstream backend {
+    server ${BACKEND_ADDRESS};
+    keepalive 32;
+}
+
+# Plain HTTP only redirects to HTTPS.
+server {
+    listen 8080;
+    listen [::]:8080;
+
+    location / {
+        return 301 https://$host:${HTTPS_PUBLIC_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl;
+    listen [::]:8443 ssl;
+    http2 on;
+
+    # TLS 1.3 only. Key exchange prefers the hybrid post-quantum groups (ML-KEM combined
+    # with a classical curve), so recorded traffic stays safe from a future quantum
+    # computer; plain X25519 is the fallback for clients without ML-KEM.
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    ssl_protocols       TLSv1.3;
+    ssl_ecdh_curve      X25519MLKEM768:SecP384r1MLKEM1024:X25519;
+    ssl_session_cache   shared:TLS:10m;
+    ssl_session_timeout 1h;
+    ssl_session_tickets off;
+
+    root /usr/share/nginx/html;
+    client_max_body_size 1m;
+
+    # Security headers on every response, errors included ("always"). They are set only
+    # here: an add_header inside a location would drop all of these for that location.
+    # img-src adds CSP_IMG_SRC_EXTRA: the demo catalog's image CDN in Docker Compose,
+    # empty by default (production serves its own images).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: ${CSP_IMG_SRC_EXTRA}; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    # Empty by default, and nginx skips a header with an empty value: HSTS on "localhost"
+    # would force HTTPS on every other local port. A real domain sets HSTS_HEADER.
+    add_header Strict-Transport-Security "${HSTS_HEADER}" always;
+
+    # The API is proxied on the same origin: the browser needs no CORS.
+    location /api/ {
+        proxy_pass http://backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        # Replaces whatever the client sent: the backend rate limit sees the real address
+        # and cannot be bypassed with a forged X-Forwarded-For.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        # The public port: with it the backend sees its own origin as the browser does
+        # (https://localhost:3443), so a same-origin request with an Origin header is
+        # not treated as cross-origin and refused by CORS.
+        proxy_set_header X-Forwarded-Port ${HTTPS_PUBLIC_PORT};
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+        # nginx sends its own copy of these headers.
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header X-Frame-Options;
+        proxy_hide_header Referrer-Policy;
+        proxy_hide_header Strict-Transport-Security;
+    }
+
+    # Build output with content hashes in the file names: cached for a year.
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        gzip on;
+        gzip_types text/css application/javascript image/svg+xml;
+        access_log off;
+    }
+
+    # Single-page app: unknown paths get index.html, which is never cached, so a new
+    # release is picked up on the next load.
+    location / {
+        try_files $uri /index.html;
+        expires -1;
+        gzip on;
+    }
+}

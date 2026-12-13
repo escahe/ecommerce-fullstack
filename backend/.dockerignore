@@ -1,0 +1,6 @@
+# Only the wrapper, the POM and the sources go into the build context.
+target/
+.idea/
+*.iml
+.env
+.env.*
