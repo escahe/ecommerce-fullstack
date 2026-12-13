@@ -2,13 +2,29 @@ package com.ecommerce.catalog.application.port.out;
 
 import java.util.Optional;
 
+import com.ecommerce.catalog.application.port.in.ProductSearchCriteria;
+import com.ecommerce.catalog.application.port.in.ProductSort;
 import com.ecommerce.catalog.domain.Product;
+import com.ecommerce.shared.application.PageQuery;
+import com.ecommerce.shared.application.PageResult;
 
 public interface ProductRepository {
 
 	Product save(Product product);
 
+	/** Saves and writes the changes now, so the returned product has its new version. */
+	Product saveAndFlush(Product product);
+
 	Optional<Product> findById(Long id);
+
+	/** Like {@link #findById(Long)}, with the category fetched in the same query. */
+	Optional<Product> findByIdWithCategory(Long id);
+
+	/**
+	 * One page of active products matching every given filter, with their categories
+	 * fetched in the same query (no N+1).
+	 */
+	PageResult<Product> search(ProductSearchCriteria criteria, PageQuery page, ProductSort sort);
 
 	/**
 	 * Takes {@code quantity} units of an active product's stock in one conditional

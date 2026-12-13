@@ -43,6 +43,13 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+  cache:
+    # Per-instance cache. Categories change only through migrations, so a short
+    # expiry is enough to pick up a new release on every instance.
+    type: caffeine
+    cache-names: categories
+    caffeine:
+      spec: maximumSize=10,expireAfterWrite=10m
   lifecycle:
     timeout-per-shutdown-phase: 20s
 

@@ -27,6 +27,16 @@ class ProductTest {
 	}
 
 	@Test
+	void keepsPricesAtTwoDecimalPlacesWithoutRounding() {
+		assertThat(new Product("Book", null, new BigDecimal("10.5"), 1, null, books).getPrice())
+			.hasToString("10.50");
+		assertThat(new Product("Book", null, new BigDecimal("10.500"), 1, null, books).getPrice())
+			.hasToString("10.50");
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> new Product("Book", null, new BigDecimal("10.555"), 1, null, books));
+	}
+
+	@Test
 	void rejectsNegativeStock() {
 		assertThatIllegalArgumentException()
 			.isThrownBy(() -> new Product("Book", null, BigDecimal.ONE, -1, null, books));
@@ -41,7 +51,7 @@ class ProductTest {
 
 		assertThat(product).extracting(Product::getName, Product::getDescription, Product::getPrice,
 				Product::getStock, Product::getImageUrl, Product::getCategory)
-			.containsExactly("New name", "New description", BigDecimal.TEN, 7, "https://example.com/a.png", other);
+			.containsExactly("New name", "New description", new BigDecimal("10.00"), 7, "https://example.com/a.png", other);
 	}
 
 	@Test

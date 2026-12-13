@@ -1,6 +1,7 @@
 package com.ecommerce.catalog.domain;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 import com.ecommerce.shared.domain.BaseEntity;
@@ -69,7 +70,7 @@ public class Product extends BaseEntity {
 			Category category) {
 		this.name = Objects.requireNonNull(name, "name").strip();
 		this.description = description;
-		this.price = requireNonNegative(Objects.requireNonNull(price, "price"));
+		this.price = requireValidPrice(Objects.requireNonNull(price, "price"));
 		if (stock < 0) {
 			throw new IllegalArgumentException("stock must not be negative");
 		}
@@ -119,11 +120,15 @@ public class Product extends BaseEntity {
 		return version;
 	}
 
-	private static BigDecimal requireNonNegative(BigDecimal price) {
+	/** Money is stored as numeric(12,2): keep the same scale in memory, never round. */
+	private static BigDecimal requireValidPrice(BigDecimal price) {
 		if (price.signum() < 0) {
 			throw new IllegalArgumentException("price must not be negative");
 		}
-		return price;
+		if (price.stripTrailingZeros().scale() > 2) {
+			throw new IllegalArgumentException("price must have at most 2 decimal places");
+		}
+		return price.setScale(2, RoundingMode.UNNECESSARY);
 	}
 
 }
