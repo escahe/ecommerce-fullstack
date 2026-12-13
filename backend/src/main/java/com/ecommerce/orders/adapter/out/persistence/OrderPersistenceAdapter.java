@@ -1,6 +1,7 @@
 package com.ecommerce.orders.adapter.out.persistence;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import com.ecommerce.orders.application.port.out.OrderRepository;
 import com.ecommerce.orders.domain.Order;
@@ -29,18 +30,18 @@ class OrderPersistenceAdapter implements OrderRepository {
 	}
 
 	@Override
-	public Optional<Order> findByIdAndCustomerId(Long orderId, Long customerId) {
-		return orders.findByIdAndCustomerId(orderId, customerId);
+	public Optional<Order> findByPublicIdAndCustomer(UUID orderId, UUID customerId) {
+		return orders.findByPublicIdAndCustomerPublicId(orderId, customerId);
 	}
 
 	@Override
-	public Optional<Order> findByCustomerIdAndIdempotencyKey(Long customerId, String idempotencyKey) {
-		return orders.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
+	public Optional<Order> findByCustomerAndIdempotencyKey(UUID customerId, String idempotencyKey) {
+		return orders.findByCustomerPublicIdAndIdempotencyKey(customerId, idempotencyKey);
 	}
 
 	@Override
-	public PageResult<Order> findByCustomerId(Long customerId, PageQuery pageQuery) {
-		Page<Order> page = orders.findByCustomerId(customerId,
+	public PageResult<Order> findByCustomer(UUID customerId, PageQuery pageQuery) {
+		Page<Order> page = orders.findByCustomerPublicId(customerId,
 				PageRequest.of(pageQuery.page(), pageQuery.size(), NEWEST_FIRST));
 		return new PageResult<>(page.getContent(), pageQuery.page(), pageQuery.size(), page.getTotalElements());
 	}

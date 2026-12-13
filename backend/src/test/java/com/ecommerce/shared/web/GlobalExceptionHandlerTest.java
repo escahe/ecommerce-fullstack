@@ -21,10 +21,14 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -140,6 +144,15 @@ class GlobalExceptionHandlerTest {
 		perform(get("/probe/optimistic-lock")).andExpect(status().isConflict());
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "/probe/lock-timeout", "/probe/statement-timeout" })
+	void lockAndStatementTimeoutsReturn503WithRetryAfterAndNoSql(String path) throws Exception {
+		perform(get(path)).andExpect(status().isServiceUnavailable())
+			.andExpect(header().string("Retry-After", "1"))
+			.andExpect(jsonPath("$.detail").value("The service is busy. Nothing was changed; try again in a moment."))
+			.andExpect(content().string(not(containsString(SECRET_DETAIL))));
+	}
+
 	@Test
 	void businessRuleReturns422() throws Exception {
 		perform(get("/probe/business-rule")).andExpect(status().isUnprocessableContent())
@@ -235,6 +248,16 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/optimistic-lock")
 		void optimisticLock() {
 			throw new ObjectOptimisticLockingFailureException("Product", 1L);
+		}
+
+		@GetMapping("/lock-timeout")
+		void lockTimeout() {
+			throw new CannotAcquireLockException(SECRET_DETAIL);
+		}
+
+		@GetMapping("/statement-timeout")
+		void statementTimeout() {
+			throw new QueryTimeoutException(SECRET_DETAIL);
 		}
 
 		@GetMapping("/business-rule")

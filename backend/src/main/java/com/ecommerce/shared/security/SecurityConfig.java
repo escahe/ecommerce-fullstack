@@ -57,6 +57,9 @@ public class SecurityConfig {
 	/** Catalog writes: administrators only, checked before the request body is read. */
 	static final String[] ADMIN_PATHS = { "/api/products", "/api/products/**" };
 
+	/** Orders: customers only (an admin has no orders). */
+	static final String[] CUSTOMER_PATHS = { "/api/orders", "/api/orders/**" };
+
 	/**
 	 * The API returns JSON only; the policy also covers the Swagger UI served by this
 	 * application. The frontend gets its own policy from nginx.
@@ -89,6 +92,8 @@ public class SecurityConfig {
 				.permitAll()
 				.requestMatchers(ADMIN_PATHS)
 				.hasRole("ADMIN")
+				.requestMatchers(CUSTOMER_PATHS)
+				.hasRole("CUSTOMER")
 				.anyRequest()
 				.authenticated())
 			.oauth2ResourceServer(resourceServer -> resourceServer
@@ -108,7 +113,8 @@ public class SecurityConfig {
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 		cors.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, "Idempotency-Key",
 				"X-Request-Id"));
-		cors.setExposedHeaders(List.of("X-Request-Id", HttpHeaders.RETRY_AFTER, HttpHeaders.LOCATION));
+		cors.setExposedHeaders(
+				List.of("X-Request-Id", HttpHeaders.RETRY_AFTER, HttpHeaders.LOCATION, "Idempotent-Replayed"));
 		cors.setAllowCredentials(false);
 		cors.setMaxAge(Duration.ofHours(1));
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
