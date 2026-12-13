@@ -7,31 +7,31 @@ Each feature is one branch and one PR into `main`. Mark a feature done (`[x]`) o
 ## Requirements checklist (from the brief)
 
 Backend
-- [ ] Entities User, Product, Order (JPA/Hibernate); User 1→N Order; Order N↔N Product (via OrderItem)
-- [ ] At least one entity inheritance example
-- [ ] Product CRUD + search by name, category and price range
-- [ ] User registration + login with credential validation
-- [ ] Create an order with one or more products; a user's order history
-- [ ] JWT authentication and authorization
-- [ ] Unit + integration tests, MockMvc for endpoints, **≥ 80 % coverage**
+- [x] Entities User, Product, Order (JPA/Hibernate); User 1→N Order; Order N↔N Product (via OrderItem)
+- [x] At least one entity inheritance example
+- [x] Product CRUD + search by name, category and price range
+- [x] User registration + login with credential validation
+- [x] Create an order with one or more products; a user's order history
+- [x] JWT authentication and authorization
+- [x] Unit + integration tests, MockMvc for endpoints, **≥ 80 % coverage**
 
 Frontend
-- [ ] Screens: login, registration, product list with filters (name, category, price), product detail, cart (add/remove), order history
-- [ ] Redux or Context API; fetch/axios; form validation; loading and error states
-- [ ] Material UI or Tailwind (valued)
+- [x] Screens: login, registration, product list with filters (name, category, price), product detail, cart (add/remove), order history
+- [x] Redux or Context API; fetch/axios; form validation; loading and error states
+- [x] Material UI or Tailwind (valued)
 
 Extras (valued)
-- [ ] Docker packaging
-- [ ] Swagger/OpenAPI
-- [ ] Frontend unit tests (React Testing Library)
-- [ ] Responsive design
+- [x] Docker packaging
+- [x] Swagger/OpenAPI
+- [x] Frontend unit tests (React Testing Library)
+- [x] Responsive design
 
 Deliverables
-- [ ] Git repository (backend + frontend)
-- [ ] README: run locally, endpoint docs, design decisions and challenges
-- [ ] Automated backend tests (and frontend)
-- [ ] Demo video or screenshots: register/login, list + search, create order, order history
-- [ ] Separate document answering the theory questions (`docs/theory.md`)
+- [x] Git repository (backend + frontend)
+- [x] README: run locally, endpoint docs, design decisions and challenges
+- [x] Automated backend tests (and frontend)
+- [x] Demo video or screenshots: register/login, list + search, create order, order history
+- [x] Separate document answering the theory questions (`docs/theory.md`)
 
 ## Versions
 
