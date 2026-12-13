@@ -253,8 +253,8 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - k6 load test scripts (`load-tests/`) run via Docker; results recorded in `load-tests/README.md` (linked from the README in branch 10).
 - Done when `docker compose up --build` starts everything from a clean clone and the whole flow works at `https://localhost:3443`.
 
-### 10. `feature/readme-and-theory` — [ ]
+### 10. `feature/readme-and-theory` — [x]
 - README: overview, stack, architecture diagram (Mermaid), how to run (Docker and local), demo users, endpoint table + link to Swagger, design decisions and trade-offs, OWASP Top 10:2025 mapping, cryptography inventory (post-quantum status of each use), scalability notes and measured load-test results, challenges, real coverage number, AI note (built with the help of Claude Code; every change reviewed and tested by Esteban), what would come next.
 - `docs/theory.md`: Repository pattern in this project, JPA vs Hibernate, React advantages, 2-day plan (based on how this plan was actually executed). Esteban reviews the wording.
-- Screenshots of the full flow in `docs/screenshots/` (Playwright), linked from the README. Esteban records the short demo video.
+- Screenshots of the full flow in `docs/screenshots/` (headless Edge), linked from the README. Esteban records the short demo video.
 - After merge: tag `v1.0.0`.
