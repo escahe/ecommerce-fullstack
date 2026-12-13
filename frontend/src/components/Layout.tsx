@@ -105,6 +105,16 @@ function AccountMenu() {
         >
           My account
         </MenuItem>
+        {user.role === 'CUSTOMER' && (
+          <MenuItem
+            onClick={() => {
+              close()
+              navigate('/orders')
+            }}
+          >
+            My orders
+          </MenuItem>
+        )}
         <MenuItem
           onClick={() => {
             close()

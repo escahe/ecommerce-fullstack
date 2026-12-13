@@ -4,6 +4,7 @@ import { api } from '../api/api'
 import { authReducer, loggedOut } from '../features/auth/authSlice'
 import { loadAuth, saveAuth } from '../features/auth/authStorage'
 import { cartReducer } from '../features/cart/cartSlice'
+import { loadCart, saveCart } from '../features/cart/cartStorage'
 
 const rootReducer = combineReducers({
   auth: authReducer,
@@ -26,16 +27,20 @@ export function setupStore(preloadedState?: Partial<RootState>) {
 
   const store = configureStore({
     reducer: rootReducer,
-    preloadedState: preloadedState ?? { auth: loadAuth() },
+    preloadedState: preloadedState ?? { auth: loadAuth(), cart: loadCart() },
     middleware: (getDefault) => getDefault().prepend(listener.middleware).concat(api.middleware),
   })
 
-  let savedAuth = store.getState().auth
+  let { auth: savedAuth, cart: savedCart } = store.getState()
   store.subscribe(() => {
-    const auth = store.getState().auth
+    const { auth, cart } = store.getState()
     if (auth !== savedAuth) {
       savedAuth = auth
       saveAuth(auth)
+    }
+    if (cart !== savedCart) {
+      savedCart = cart
+      saveCart(cart)
     }
   })
   return store

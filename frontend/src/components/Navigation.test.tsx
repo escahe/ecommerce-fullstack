@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { STORAGE_KEY } from '../features/auth/authStorage'
 import { authResponse, JANE, renderApp, signedIn } from '../test/render'
-import { apiUrl, server } from '../test/server'
+import { apiUrl, page, server } from '../test/server'
 
 describe('navigation and session', () => {
   it('sends a guest from a protected page to login and back after signing in', async () => {
@@ -64,6 +64,35 @@ describe('navigation and session', () => {
     expect(await screen.findByText('Administrator')).toBeInTheDocument()
   })
 
+  it('opens the order history from the menu, for customers only', async () => {
+    server.use(http.get(apiUrl('/orders'), () => HttpResponse.json(page([]))))
+    const { user, router } = renderApp('/', signedIn())
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    await user.click(within(screen.getByRole('menu')).getByText('My orders'))
+
+    expect(router.state.location.pathname).toBe('/orders')
+    expect(await screen.findByRole('heading', { name: 'My orders' })).toBeInTheDocument()
+  })
+
+  it('has no order history in an administrator menu', async () => {
+    const { user } = renderApp('/', signedIn({ ...JANE, role: 'ADMIN' }))
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+
+    expect(within(screen.getByRole('menu')).queryByText('My orders')).not.toBeInTheDocument()
+  })
+
+  it('empties the cart on log out, so the next person on this browser starts with their own', async () => {
+    const { user, store } = renderApp('/', signedIn(), { cart: { lines: [{ productId: 1, quantity: 2 }], checkoutKey: null } })
+
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    await user.click(within(screen.getByRole('menu')).getByText('Log out'))
+
+    expect(store.getState().cart.lines).toEqual([])
+    expect(screen.getByRole('link', { name: 'Cart, 0 items' })).toBeInTheDocument()
+  })
+
   it('shows an error when the account cannot be loaded', async () => {
     server.use(http.get(apiUrl('/auth/me'), () => HttpResponse.json({ status: 404, detail: 'User was not found.' }, { status: 404 })))
     renderApp('/account', signedIn())
@@ -79,7 +108,7 @@ describe('navigation and session', () => {
   })
 
   it('shows the cart with its item count', () => {
-    renderApp('/', signedIn(), { cart: { lines: [{ productId: 1, quantity: 2 }, { productId: 2, quantity: 1 }] } })
+    renderApp('/', signedIn(), { cart: { lines: [{ productId: 1, quantity: 2 }, { productId: 2, quantity: 1 }], checkoutKey: null } })
 
     expect(screen.getByRole('link', { name: 'Cart, 3 items' })).toBeInTheDocument()
   })

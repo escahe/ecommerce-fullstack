@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
 import type { Category, Page, Product } from '../features/catalog/catalogApi'
+import type { Order } from '../features/orders/ordersApi'
 
 /** Matches the API path on whatever origin the test environment uses. */
 export const apiUrl = (path: string) => `*/api${path}`
@@ -22,6 +23,23 @@ export function product(overrides: Partial<Product> = {}): Product {
     active: true,
     category: ELECTRONICS,
     version: 0,
+    ...overrides,
+  }
+}
+
+export const ORDER_ID = '3f2c1a9e-7b4d-4e21-9c55-0d8e6f1a2b3c'
+
+/** An order as the API returns it; override what a test cares about. */
+export function order(overrides: Partial<Order> = {}): Order {
+  return {
+    id: ORDER_ID,
+    status: 'PLACED',
+    total: 189.97,
+    createdAt: '2026-12-13T15:30:00Z',
+    items: [
+      { productId: 1, productName: 'Wireless Headphones', unitPrice: 89.99, quantity: 2, subtotal: 179.98 },
+      { productId: 2, productName: 'Paperback Novel', unitPrice: 9.99, quantity: 1, subtotal: 9.99 },
+    ],
     ...overrides,
   }
 }

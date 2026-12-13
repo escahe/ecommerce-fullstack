@@ -237,11 +237,11 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - Auth: login and registration pages with React Hook Form + Zod (same rules as the backend), auth slice persisted in localStorage, protected routes.
 - Vitest + RTL setup and tests for the forms (validation messages, submit, server error); frontend lint, test, build and `npm audit` added to CI.
 
-### 7. `feature/frontend-catalog` — [ ]
+### 7. `feature/frontend-catalog` — [x]
 - Product list with filters (name with debounce, category select, min/max price), pagination, loading skeletons, empty and error states; product detail page with add-to-cart and quantity.
 - Responsive grid. Tests for the filters and states.
 
-### 8. `feature/frontend-cart-orders` — [ ]
+### 8. `feature/frontend-cart-orders` — [x]
 - Cart slice (add, remove, change quantity, persisted), cart page with totals and "Place order" (disabled while submitting, one idempotency key per checkout attempt, clear cart on success), order history and order detail pages.
 - Tests for the cart reducer and the checkout flow (mocked API).
 - Optional if time allows: a minimal admin page for products. Otherwise product CRUD is shown through Swagger and listed in "what would come next".

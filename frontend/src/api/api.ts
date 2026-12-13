@@ -9,6 +9,6 @@ import { axiosBaseQuery } from './axiosBaseQuery'
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: axiosBaseQuery(),
-  tagTypes: ['Me'],
+  tagTypes: ['Me', 'Product', 'Order'],
   endpoints: () => ({}),
 })

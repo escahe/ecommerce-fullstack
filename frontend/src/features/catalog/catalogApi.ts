@@ -46,9 +46,12 @@ export const catalogApi = api.injectEndpoints({
   endpoints: (build) => ({
     searchProducts: build.query<Page<Product>, ProductSearch>({
       query: (params) => ({ url: '/products', params }),
+      // Placing an order changes stock, so it refreshes the lists and the products it held.
+      providesTags: [{ type: 'Product', id: 'LIST' }],
     }),
     getProduct: build.query<Product, number>({
       query: (id) => ({ url: `/products/${id}` }),
+      providesTags: (_result, _error, id) => [{ type: 'Product', id }],
     }),
     listCategories: build.query<Category[], void>({
       query: () => ({ url: '/categories' }),

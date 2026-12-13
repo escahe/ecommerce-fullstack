@@ -49,7 +49,7 @@ describe('ProductDetailPage', () => {
 
   it('limits the quantity to the stock left, counting what is already in the cart', async () => {
     serve(product({ stock: 4 }))
-    const { user, store } = renderApp('/products/1', signedIn(), { cart: { lines: [{ productId: 1, quantity: 1 }] } })
+    const { user, store } = renderApp('/products/1', signedIn(), { cart: { lines: [{ productId: 1, quantity: 1 }], checkoutKey: null } })
     await screen.findByRole('heading', { level: 1, name: 'Wireless Headphones' })
     expect(screen.getByText('Only 4 left')).toBeInTheDocument()
     expect(screen.getByText('1 unit is already in your cart.')).toBeInTheDocument()
