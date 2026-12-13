@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build
 
 # ---- Runtime: nginx on OpenSSL 3.5 (ML-KEM), non-root ----
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24
 
 USER root
 # openssl CLI for the self-signed certificate; the default site is replaced by ours.
