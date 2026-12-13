@@ -232,7 +232,7 @@ Errors: `ProblemDetail` with `errors` per field for validation (400), 401, 403, 
 - Tests: service unit tests (stock, inactive product, idempotency), MockMvc (customer vs admin vs anonymous, another user's order → 404), integration tests for the full flow, **concurrent orders on the last units of stock (no overselling)** and **concurrent requests with the same idempotency key (one order)**.
 - Check coverage ≥ 80 % here; the backend is functionally complete after this branch.
 
-### 6. `feature/frontend-setup` — [ ]
+### 6. `feature/frontend-setup` — [x]
 - Vite + React 19 + TS in `frontend/`, MUI theme, React Router layout (app bar with cart badge and user menu), Redux store, RTK Query API with an axios `baseQuery` that adds the Bearer token and handles 401 (logout) and 429.
 - Auth: login and registration pages with React Hook Form + Zod (same rules as the backend), auth slice persisted in localStorage, protected routes.
 - Vitest + RTL setup and tests for the forms (validation messages, submit, server error); frontend lint, test, build and `npm audit` added to CI.

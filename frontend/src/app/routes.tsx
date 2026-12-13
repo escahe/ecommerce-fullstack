@@ -4,9 +4,10 @@ import { Layout } from '../components/Layout'
 import { GuestOnly, RequireAuth } from '../components/RouteGuards'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
+import { ProductDetailPage } from '../features/catalog/ProductDetailPage'
+import { ProductListPage } from '../features/catalog/ProductListPage'
 import { AccountPage } from '../pages/AccountPage'
 import { ErrorPage } from '../pages/ErrorPage'
-import { HomePage } from '../pages/HomePage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 
 /** Every route of the app; the browser router uses them, and so do the tests. */
@@ -16,7 +17,8 @@ export const routes: RouteObject[] = [
     element: <Layout />,
     errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <ProductListPage /> },
+      { path: 'products/:id', element: <ProductDetailPage /> },
       {
         element: <GuestOnly />,
         children: [
