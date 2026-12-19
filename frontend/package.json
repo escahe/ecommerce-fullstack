@@ -15,7 +15,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@hookform/resolvers": "^7.0.16",
+    "@hookform/resolvers": "^7.0.21",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@reduxjs/toolkit": "^2.16.0",
